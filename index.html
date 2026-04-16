@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مشروع: السنع الإماراتي والتواصل الاجتماعي</title>
+    
+    <!-- خطوط جوجل (Cairo) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (عبر CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel (لترجمة كود React داخل المتصفح) -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f8fafc;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .animate-fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <!-- الحاوية الرئيسية للتطبيق -->
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- الأيقونات (Lucide Icons SVG Inline) ---
+        const Icon = ({ path, className = "w-6 h-6", fill = "none" }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} dangerouslySetInnerHTML={{ __html: path }} />
+        );
+
+        const Icons = {
+            BookOpen: (props) => <Icon path='<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>' {...props} />,
+            Target: (props) => <Icon path='<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>' {...props} />,
+            HelpCircle: (props) => <Icon path='<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>' {...props} />,
+            Search: (props) => <Icon path='<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>' {...props} />,
+            Lightbulb: (props) => <Icon path='<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.9 1.2 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>' {...props} />,
+            HeartHandshake: (props) => <Icon path='<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M12 5 9.04 7.96a2.17 2.17 0 0 0 0 3.08v0c.82.82 2.13.85 3 .07l2.07-1.9a2.82 2.82 0 0 1 3.79 0l2.96 2.66"/><path d="M18 15l-6-6"/><path d="M15 18l-6-6"/>' {...props} />,
+            MonitorPlay: (props) => <Icon path='<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="M10 8l6 4-6 4Z"/>' {...props} />,
+            CheckCircle2: (props) => <Icon path='<path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/>' {...props} />,
+            AlertCircle: (props) => <Icon path='<circle cx="12" cy="12" r="10"/><path d="M12 8v4"/><path d="M12 16h.01"/>' {...props} />,
+            ChevronLeft: (props) => <Icon path='<path d="m15 18-6-6 6-6"/>' {...props} />,
+            ChevronRight: (props) => <Icon path='<path d="m9 18 6-6-6-6"/>' {...props} />,
+            Award: (props) => <Icon path='<circle cx="12" cy="8" r="7"/><path d="M8.21 13.89L7 23l5-3 5 3-1.21-9.12"/>' {...props} />,
+            Star: (props) => <Icon path='<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>' {...props} />,
+            FileText: (props) => <Icon path='<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/>' {...props} />,
+            ListChecks: (props) => <Icon path='<path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/>' {...props} />
+        };
+
+        // --- البيانات المستخرجة من الملف ---
+        const projectData = {
+          header: {
+            school: "مدارس أدنوك",
+            subject: "المادة: التربية الإسلامية",
+            grade: "الصف: الحادي عشر",
+            term: "الفصل الدراسي الثالث - العام الدراسي 2025-2026م"
+          },
+          title: 'نحو "تواصل اجتماعي إلكتروني" مستلهم من القيم الإسلامية والسَّنَع الإماراتي',
+          overview: {
+            idea: [
+              "يُولِي الإِسْلَامُ عِنَايَةً كَبِيرَةً بِتَنْظِيمِ عَلَاقَاتِ الْإِنْسَانِ وَتَوَاصُلِهِ مَعَ الْآخَرِينَ، حَيْثُ يَدْعُو إِلَى التَّحَلِّي بِالْأَخْلَاقِ الْحَسَنَةِ وَاحْتِرَامِ الْآخَرِينَ وَتَحَرِّي الصِّدْقِ وَالْمَسْؤُولِيَّةِ.",
+              "وَفِي ظِلِّ الِانْتِشَارِ الْوَاسِعِ لِوَسَائِلِ التَّوَاصُلِ الِاجْتِمَاعِيِّ، ظَهَرَتْ سُلُوكِيَّاتٌ مُتَعَدِّدَةٌ عِنْدَ بَعْضِ الشَّبَابِ، مِثْلَ: الْإِفْرَاطِ فِي الِاسْتِخْدَامِ، وَضَعْفِ الِالْتِزَامِ بِضَوَابِطِ الْحِوَارِ، وَنَشْرِ الشَّائِعَاتِ، وَانْتِهَاكِ الْخُصُوصِيَّةِ، وَغَيْرِهَا؛ مِمَّا يَسْتَدْعِي دِرَاسَةَ هَذِهِ الظَّوَاهِرِ وَتَحْلِيلَهَا، وَاقْتِرَاحَ حُلُولٍ عَمَلِيَّةٍ تُعَزِّزُ الِاسْتِخْدَامَ الْوَاعِيَ وَالْمَسْؤُولَ لِهَذِهِ الْوَسَائِلِ."
+            ],
+            centralQuestion: "كيف يمكنني معالجة سلوك سلبي مرتبط باستخدام وسائل التواصل الاجتماعي في حياتي اليومية من خلال خطة عملية مستندة إلى تعاليم الإسلام وقيم السَّنَع الإماراتي؟"
+          },
+          questions: {
+            intro: "إجابة هذه الأسئلة تضعك أمام تصوّر واضح لطبيعة عملك في المشروع.",
+            list: [
+              "ما السلوك السلبي المرتبط باستخدام وسائل التواصل الاجتماعي الذي أواجهه في حياتي اليومية؟",
+              "ما أسباب ظهور هذا السلوك؟ وما آثاره عليَّ وعلى الآخرين (الأسرة/الأصدقاء/المجتمع)؟",
+              "ما الحلول الممكنة لمعالجة هذا السلوك؟ وأيها الأنسب للتطبيق في واقعي؟",
+              "كيف يمكنني بناء خطة عملية لتحسين سلوكي في استخدام وسائل التواصل الاجتماعي؟",
+              "كيف توجهني تعاليم الإسلام وقيم السَّنَع الإماراتي لمعالجة هذه المشكلة وتعزيز التواصل الإيجابي؟"
+            ]
+          },
+          phases: [
+            {
+              title: "المرحلة الأولى – اختيار المشكلة",
+              icon: "Target",
+              color: "bg-blue-50 text-blue-800 border-blue-200",
+              iconBg: "bg-blue-100 text-blue-600",
+              goal: "أن يحدد الطالب مشكلة واقعية ويصفها بوضوح.",
+              actions: [
+                "اختر سلوكاً سلبياً أو أكثر من واقع حياتك اليومية، مثل:",
+                "نشر الشائعات أو الأخبار دون التحقق من صحتها",
+                "التنمر الإلكتروني أو السخرية من الآخرين",
+                "استخدام ألفاظ غير لائقة أو مخالفة لآداب الحوار",
+                "انتهاك الخصوصية (نشر صور أو معلومات دون إذن)",
+                "إضاعة الوقت على حساب الدراسة أو العبادة"
+              ]
+            },
+            {
+              title: "المرحلة الثانية – فهم المشكلة بعمق",
+              icon: "Search",
+              color: "bg-purple-50 text-purple-800 border-purple-200",
+              iconBg: "bg-purple-100 text-purple-600",
+              goal: "أن يتمكّن الطالب من فهم المشكلة بعمق قبل البدء بالبحث عن حلول.",
+              actions: [
+                "وصف المشكلة بالتفصيل",
+                "تحديد أسبابها",
+                "توضيح آثارها على الفرد والمجتمع",
+                "طرح أسئلة مثل: لماذا تحدث؟ من يتأثر بها؟"
+              ]
+            },
+            {
+              title: "المرحلة الثالثة – البحث عن حلول",
+              icon: "Lightbulb",
+              color: "bg-amber-50 text-amber-800 border-amber-200",
+              iconBg: "bg-amber-100 text-amber-600",
+              goal: "أن يتمكن الطالب من البحث العلمي والعملي للوصول إلى حلول واقعية قابلة للتطبيق.",
+              actions: [
+                "التفكير في حلول شخصية",
+                "استشارة الوالدين أو الأصدقاء",
+                "البحث في مصادر موثوقة",
+                "وضع خطة عملية لتحسين استخدام وسائل التواصل"
+              ]
+            },
+            {
+              title: "المرحلة الرابعة – الربط بتعاليم الإسلام والسنع الإماراتي",
+              icon: "HeartHandshake",
+              color: "bg-emerald-50 text-emerald-800 border-emerald-200",
+              iconBg: "bg-emerald-100 text-emerald-600",
+              goal: "أَنْ يتمكّن الطالب من توظيف تعاليم الإسلام والهوية الوطنية في معالجة السلوكيات السلبية.",
+              actions: [
+                "البحث عن آيات وأحاديث تعالج المشكلة.",
+                "توضيح دلالات الآيات وما ترشد إليه الأحاديث وربطها بالواقع.",
+                "الاستشهاد بأقوال شيوخ وحكّام دولة الإمارات العربية المتحدة في مجال التواصل الإيجابي."
+              ]
+            },
+            {
+              title: "المرحلة الخامسة: منتج المشروع",
+              icon: "MonitorPlay",
+              color: "bg-rose-50 text-rose-800 border-rose-200",
+              iconBg: "bg-rose-100 text-rose-600",
+              goal: "أن يتمكن الطالب من عرض ما تعلمه الطالب بطريقة إبداعية",
+              actionsTitle: "اختر أحد هذه الأشكال:",
+              actions: [
+                "فيديو توعوي",
+                "عرض تقديمي (Canva / PowerPoint)",
+                "مشهد تمثيلي (تمثيل المشكلة ووصف الحل)"
+              ]
+            }
+          ],
+          notes: [
+            "أسئلة الدراسة توجه تفكير الطالب في جميع المراحل",
+            "التوثيق جزء أساسي من التقييم",
+            "تضمين تعاليم الإسلام والسنع الإماراتي عنصر محوري في المشروع"
+          ],
+          grades: [
+            "تحديد المشكلة (6 درجات)",
+            "فهم المشكلة وتحليلها (6 درجات)",
+            "البحث عن الحلول (8 درجات)",
+            "الربط بالقيم الإسلامية والوطنية (8 درجات)",
+            "إنتاج المشروع وعرض العمل (12 درجة)"
+          ],
+          rubric: [
+            {
+              phase: "تحديد المشكلة",
+              score: "6 درجات",
+              gold: "يعرض الطالب مشكلة واقعية محددة بدقة تتعلق باستخدام وسائل التواصل الاجتماعي (مثل نشر الشائعات أو سوء استخدام التعليقات)، ويحدد سياقها بوضوح، ويشرح تفاصيلها مع بيان أثرها عليه وعلى الآخرين (كالأسرة أو الأصدقاء أو المجتمع المدرسي)، ويربطها باحترام الآخرين والمسؤولية الرقمية، ويظهر وعياً متقدماً بأهمية معالجتها.",
+              silver: "يحدد الطالب مشكلة واضحة مرتبطة باستخدام وسائل التواصل الاجتماعي، ويبين أين تحدث (مثل المنصات الرقمية)، ويقدم وصفاً مناسباً لها، مع توضيح جزئي لتأثيرها عليه أو على الآخرين، ويظهر فهماً مقبولاً لأهميتها في سياق التواصل.",
+              bronze: "يعرض الطالب مشكلة عامة مرتبطة بوسائل التواصل الاجتماعي بشكل مبسط، دون تحديد دقيق لسياقها أو طبيعتها الرقمية، مع فهم أولي لها دون توضيح كافٍ لتأثيرها أو علاقتها بالتواصل الإيجابي."
+            },
+            {
+              phase: "فهم المشكلة وتحليلها",
+              score: "6 درجات",
+              gold: "يقدم الطالب تحليلاً متكاملاً لمشكلة مرتبطة باستخدام وسائل التواصل الاجتماعي، يوضح فيه الأسباب المباشرة (مثل غياب الرقابة أو الجهل بالضوابط) وغير المباشرة (مثل التأثر بالمحتوى أو ضغط الأقران)، ويبين آثارها على السلوك الرقمي للفرد وعلى العلاقات الاجتماعية، ويربط بين الأسباب والنتائج بطريقة منطقية، ويطرح أسئلة تحليلية عميقة، مما يعكس تفكيراً نقدياً.",
+              silver: "يشرح الطالب المشكلة الرقمية بشكل واضح، ويذكر بعض أسبابها ونتائجها (مثل إهدار الوقت أو ضعف التواصل الأسري)، مع محاولة الربط بينها، ويطرح أسئلة تساعد على فهمها بصورة أفضل.",
+              bronze: "يقدم الطالب وصفاً عاماً لمشكلة استخدام وسائل التواصل، مع إشارات بسيطة لبعض أسبابها أو آثارها، دون تحليل متعمق أو ترابط واضح بين العناصر."
+            },
+            {
+              phase: "البحث عن الحلول",
+              score: "8 درجات",
+              gold: "يقدم الطالب مجموعة متنوعة من الحلول العملية لتحسين استخدام وسائل التواصل الاجتماعي، تشمل جوانب فردية (تنظيم الوقت)، وأسرية (الاتفاق على ضوابط استخدام)، وتوعوية (نشر محتوى هادف)، ويستند إلى استشارات ومصادر موثوقة، ويشرح خطوات تنفيذ خطة واضحة، مع توثيق دقيق لمراحل العمل.",
+              silver: "يقترح الطالب أكثر من حل لتحسين استخدام وسائل التواصل، ويستعين برأي شخص واحد على الأقل، ويعرض كيفية تطبيق الحلول بشكل مقبول، مع وجود توثيق بسيط لبعض المصادر أو الاستشارات.",
+              bronze: "يقترح الطالب حلاً بسيطاً (مثل تقليل وقت الاستخدام)، ويعرضه بشكل عام دون توضيح كافٍ لآلية التنفيذ أو الاستناد إلى مصادر متعددة، مع توثيق محدود."
+            },
+            {
+              phase: "الربط بالقيم الإسلامية والوطنية",
+              score: "8 درجات",
+              gold: "يربط الطالب سلوكيات استخدام وسائل التواصل الاجتماعي بالنصوص الشرعية (مثل التثبت من الأخبار أو آداب الحوار)، ويستشهد بآيات أو أحاديث مناسبة، ويشرح معانيها بأسلوب واضح، ويوضح كيف توجه هذه التعاليم الاستخدام المسؤول للتواصل الرقمي، ويربط ذلك بقيم المجتمع الإماراتي مثل المسؤولية واحترام القوانين.",
+              silver: "يستشهد الطالب بقيمة إسلامية أو آية أو حديث مناسب أو عادة من السنع الإماراتي، ويربطه بالمشكلة الرقمية بشكل واضح إلى حد ما، مع شرح مبسط لمعناه، وإبراز دوره في تحسين سلوك التواصل.",
+              bronze: "يذكر الطالب قيمة إسلامية أو سلوكاً إيجابياً مرتبطاً بالتواصل، ويشير إليه بشكل عام دون تعمق في الربط أو التطبيق على الواقع الرقمي."
+            },
+            {
+              phase: "إنتاج المشروع وعرض العمل",
+              score: "12 درجة",
+              gold: "يقدم الطالب منتجاً إبداعياً متكاملاً يعرض مشكلة استخدام وسائل التواصل الاجتماعي، ويشرح أسبابها وحلولها ونظرة الإسلام لها بصورة منظمة وجذابة، ويستخدم وسائل متنوعة (صور، أمثلة، محتوى رقمي)، ويعكس فهماً عميقاً، ويؤثر إيجابياً في وعي المتلقي نحو الاستخدام المسؤول.",
+              silver: "يقدم الطالب عرضاً منظماً يوضح المشكلة والحلول بشكل واضح، ويستخدم بعض الوسائل البصرية التي تساعد في توصيل الفكرة.",
+              bronze: "يقدم الطالب عرضاً بسيطاً يوضح الفكرة العامة، مع تنظيم أولي ومحتوى محدود التأثير."
+            }
+          ]
+        };
+
+        const HeaderPill = ({ children }) => (
+          <span className="bg-white/20 text-emerald-900 px-3 py-1 rounded-full text-sm font-semibold whitespace-nowrap shadow-sm backdrop-blur-sm">
+            {children}
+          </span>
+        );
+
+        function App() {
+          const [currentStep, setCurrentStep] = useState(0);
+          const totalSteps = 9;
+
+          useEffect(() => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }, [currentStep]);
+
+          const handleNext = () => setCurrentStep(prev => Math.min(prev + 1, totalSteps - 1));
+          const handlePrev = () => setCurrentStep(prev => Math.max(prev - 1, 0));
+
+          return (
+            <div className="min-h-screen bg-slate-50 text-slate-800 selection:bg-emerald-200">
+              {/* شريط التقدم العلوي */}
+              <div className="fixed top-0 left-0 right-0 h-2 bg-slate-200 z-50">
+                <div 
+                  className="h-full bg-emerald-600 transition-all duration-500 ease-out"
+                  style={{ width: `${((currentStep + 1) / totalSteps) * 100}%` }}
+                />
+              </div>
+
+              <div className="max-w-5xl mx-auto px-4 py-8 pb-32">
+                
+                {/* قسم العنوان */}
+                <header className="mb-8 animate-fade-in">
+                  <div className="bg-gradient-to-l from-emerald-600 to-teal-800 rounded-2xl p-6 shadow-lg text-white">
+                    <div className="flex flex-wrap gap-2 justify-center mb-6">
+                      <HeaderPill>{projectData.header.school}</HeaderPill>
+                      <HeaderPill>{projectData.header.subject}</HeaderPill>
+                      <HeaderPill>{projectData.header.grade}</HeaderPill>
+                      <HeaderPill>{projectData.header.term}</HeaderPill>
+                    </div>
+                    
+                    <div className="w-full overflow-x-auto hide-scrollbar text-center py-2">
+                      <h1 className="text-2xl md:text-3xl lg:text-4xl font-extrabold whitespace-nowrap drop-shadow-md">
+                        {projectData.title}
+                      </h1>
+                    </div>
+                  </div>
+                </header>
+
+                {/* منطقة المحتوى */}
+                <main className="bg-white rounded-2xl shadow-xl p-6 md:p-10 min-h-[50vh] border border-slate-100 relative overflow-hidden animate-fade-in" key={currentStep}>
+                  
+                  {/* المرحلة 0: المقدمة */}
+                  {currentStep === 0 && (
+                    <div className="space-y-8">
+                      <div className="flex items-center gap-4 border-b pb-4">
+                        <div className="bg-emerald-100 p-3 rounded-xl text-emerald-600">
+                          <Icons.BookOpen className="w-8 h-8" />
+                        </div>
+                        <h2 className="text-3xl font-bold text-slate-800">فكرة المشروع</h2>
+                      </div>
+                      <div className="space-y-6 text-lg leading-relaxed text-slate-700 bg-slate-50 p-6 rounded-2xl border border-slate-100">
+                        {projectData.overview.idea.map((p, idx) => (
+                          <p key={idx} className="text-justify">{p}</p>
+                        ))}
+                      </div>
+                      
+                      <div className="mt-8 bg-amber-50 border-r-4 border-amber-500 p-6 rounded-l-2xl shadow-sm">
+                        <div className="flex items-center gap-3 mb-4">
+                          <Icons.Target className="w-6 h-6 text-amber-600" />
+                          <h3 className="text-xl font-bold text-amber-900">السؤال المحوري</h3>
+                        </div>
+                        <p className="text-xl font-semibold text-amber-800 leading-relaxed">
+                          {projectData.overview.centralQuestion}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* المرحلة 1: أسئلة الدراسة */}
+                  {currentStep === 1 && (
+                    <div className="space-y-8">
+                       <div className="flex items-center gap-4 border-b pb-4">
+                        <div className="bg-blue-100 p-3 rounded-xl text-blue-600">
+                          <Icons.HelpCircle className="w-8 h-8" />
+                        </div>
+                        <h2 className="text-3xl font-bold text-slate-800">أسئلة الدراسة</h2>
+                      </div>
+                      
+                      <div className="bg-blue-50 text-blue-800 p-4 rounded-xl flex items-center gap-3 font-semibold">
+                        <Icons.Lightbulb className="w-6 h-6 shrink-0" />
+                        <p>{projectData.questions.intro}</p>
+                      </div>
+
+                      <div className="grid gap-4">
+                        {projectData.questions.list.map((q, idx) => (
+                          <div key={idx} className="flex gap-4 p-5 bg-white border border-slate-200 rounded-xl shadow-sm hover:shadow-md transition-shadow group">
+                            <span className="flex items-center justify-center w-8 h-8 rounded-full bg-blue-100 text-blue-700 font-bold shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                              {idx + 1}
+                            </span>
+                            <p className="text-lg font-medium text-slate-700 pt-1">{q}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* المراحل 2-6: خطوات المشروع */}
+                  {currentStep >= 2 && currentStep <= 6 && (() => {
+                    const phase = projectData.phases[currentStep - 2];
+                    const PhaseIcon = Icons[phase.icon];
+                    return (
+                      <div className="space-y-8">
+                        <div className={`flex items-center gap-4 border-b pb-4`}>
+                          <div className={`p-3 rounded-xl ${phase.iconBg}`}>
+                            <PhaseIcon className="w-8 h-8" />
+                          </div>
+                          <h2 className="text-3xl font-bold text-slate-800">{phase.title}</h2>
+                        </div>
+
+                        <div className="bg-slate-100 p-6 rounded-2xl border-r-4 border-emerald-500 relative overflow-hidden">
+                          <div className="absolute top-0 left-0 p-4 opacity-10 pointer-events-none">
+                            <Icons.Target className="w-24 h-24" />
+                          </div>
+                          <div className="relative z-10">
+                             <h3 className="text-xl font-bold text-slate-800 mb-2 flex items-center gap-2">
+                               <Icons.CheckCircle2 className="w-5 h-5 text-emerald-600" />
+                               الهدف:
+                             </h3>
+                             <p className="text-xl text-slate-700 font-medium leading-relaxed">{phase.goal}</p>
+                          </div>
+                        </div>
+
+                        <div className={`rounded-2xl border-2 p-6 shadow-sm ${phase.color}`}>
+                          <h3 className="text-2xl font-bold mb-6 flex items-center gap-3">
+                            <span className="bg-white p-2 rounded-lg shadow-sm">🤔</span>
+                            ماذا يفعل الطالب؟
+                          </h3>
+                          
+                          {phase.actionsTitle && (
+                            <p className="font-bold mb-4 text-lg">{phase.actionsTitle}</p>
+                          )}
+                          
+                          <ul className="space-y-4">
+                            {phase.actions.map((action, idx) => (
+                              <li key={idx} className="flex gap-4 items-start bg-white/60 p-4 rounded-xl">
+                                <div className="mt-1 bg-white rounded-full p-1 shadow-sm shrink-0">
+                                   <div className="w-2 h-2 bg-current rounded-full" />
+                                </div>
+                                <span className="text-lg font-medium leading-relaxed">{action}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* المرحلة 7: ملاحظات والدرجات */}
+                  {currentStep === 7 && (
+                    <div className="space-y-8">
+                       <div className="flex items-center gap-4 border-b pb-4">
+                        <div className="bg-orange-100 p-3 rounded-xl text-orange-600">
+                          <Icons.FileText className="w-8 h-8" />
+                        </div>
+                        <h2 className="text-3xl font-bold text-slate-800">ملاحظات تنظيمية ودرجات التقييم</h2>
+                      </div>
+
+                      <div className="grid md:grid-cols-2 gap-8">
+                        <div className="bg-orange-50 border border-orange-200 rounded-2xl p-6">
+                          <h3 className="text-2xl font-bold text-orange-900 mb-6 flex items-center gap-2">
+                            <Icons.AlertCircle className="w-6 h-6" />
+                            ملاحظات مهمة
+                          </h3>
+                          <ul className="space-y-4">
+                            {projectData.notes.map((note, idx) => (
+                              <li key={idx} className="flex items-start gap-3">
+                                 <Icons.ChevronLeft className="w-5 h-5 text-orange-500 shrink-0 mt-1" />
+                                 <span className="text-lg text-orange-800 font-medium">{note}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div className="bg-indigo-50 border border-indigo-200 rounded-2xl p-6">
+                          <h3 className="text-2xl font-bold text-indigo-900 mb-6 flex items-center gap-2">
+                            <Icons.ListChecks className="w-6 h-6" />
+                            درجات التقييم (حسب مراحل العمل)
+                          </h3>
+                          <ul className="space-y-4">
+                            {projectData.grades.map((grade, idx) => {
+                              const [text, score] = grade.split('(');
+                              return (
+                                <li key={idx} className="flex items-center justify-between bg-white p-3 rounded-xl shadow-sm border border-indigo-100">
+                                   <span className="text-lg font-medium text-indigo-900">{text.trim()}</span>
+                                   <span className="bg-indigo-100 text-indigo-800 px-3 py-1 rounded-lg font-bold text-sm whitespace-nowrap">
+                                     {score.replace(')', '')}
+                                   </span>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* المرحلة 8: معايير التقييم بالتفصيل (Rubric) */}
+                  {currentStep === 8 && (
+                    <div className="space-y-10">
+                       <div className="flex items-center gap-4 border-b pb-4">
+                        <div className="bg-yellow-100 p-3 rounded-xl text-yellow-600">
+                          <Icons.Award className="w-8 h-8" />
+                        </div>
+                        <h2 className="text-3xl font-bold text-slate-800">معايير التقييم التفصيلية</h2>
+                      </div>
+
+                      <div className="space-y-12">
+                        {projectData.rubric.map((row, idx) => (
+                          <div key={idx} className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
+                            <div className="bg-slate-800 text-white p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                              <h3 className="text-xl font-bold flex items-center gap-2">
+                                 <Icons.Target className="w-5 h-5 text-emerald-400" />
+                                 {row.phase}
+                              </h3>
+                              <span className="bg-emerald-600 px-4 py-1.5 rounded-full font-bold shadow-inner">
+                                {row.score}
+                              </span>
+                            </div>
+
+                            <div className="grid md:grid-cols-3 divide-y md:divide-y-0 md:divide-x md:divide-x-reverse divide-slate-200">
+                              
+                              {/* المستوى الذهبي */}
+                              <div className="p-6 bg-yellow-50/30 hover:bg-yellow-50 transition-colors">
+                                <div className="flex items-center gap-2 mb-4">
+                                  <Icons.Star className="w-6 h-6 text-yellow-500" fill="#eab308" />
+                                  <h4 className="text-lg font-bold text-yellow-700">المستوى الذهبي</h4>
+                                </div>
+                                <p className="text-slate-700 text-sm md:text-base leading-relaxed text-justify">
+                                  {row.gold}
+                                </p>
+                              </div>
+
+                              {/* المستوى الفضي */}
+                              <div className="p-6 bg-slate-50/50 hover:bg-slate-100 transition-colors">
+                                <div className="flex items-center gap-2 mb-4">
+                                  <Icons.Star className="w-6 h-6 text-slate-400" fill="#94a3b8" />
+                                  <h4 className="text-lg font-bold text-slate-600">المستوى الفضي</h4>
+                                </div>
+                                <p className="text-slate-700 text-sm md:text-base leading-relaxed text-justify">
+                                  {row.silver}
+                                </p>
+                              </div>
+
+                              {/* المستوى البرونزي */}
+                              <div className="p-6 bg-orange-50/30 hover:bg-orange-50 transition-colors">
+                                <div className="flex items-center gap-2 mb-4">
+                                  <Icons.Star className="w-6 h-6 text-orange-600" />
+                                  <h4 className="text-lg font-bold text-orange-800">المستوى البرونزي</h4>
+                                </div>
+                                <p className="text-slate-700 text-sm md:text-base leading-relaxed text-justify">
+                                  {row.bronze}
+                                </p>
+                              </div>
+
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                </main>
+
+                {/* شريط الأزرار السفلي */}
+                <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-4 px-6 md:px-10 z-50 shadow-[0_-10px_40px_rgba(0,0,0,0.05)]">
+                  <div className="max-w-5xl mx-auto flex items-center justify-between">
+                    <button
+                      onClick={handlePrev}
+                      disabled={currentStep === 0}
+                      className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all duration-200 ${
+                        currentStep === 0 
+                        ? 'opacity-50 cursor-not-allowed text-slate-400 bg-slate-100' 
+                        : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
+                      }`}
+                    >
+                      <Icons.ChevronRight className="w-5 h-5" />
+                      السابق
+                    </button>
+
+                    <div className="hidden md:flex gap-2">
+                      {Array.from({ length: totalSteps }).map((_, idx) => (
+                        <div 
+                          key={idx} 
+                          className={`h-2.5 rounded-full transition-all duration-300 ${
+                            idx === currentStep ? 'w-8 bg-emerald-600' : 'w-2.5 bg-slate-300'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    
+                    <div className="md:hidden text-slate-500 font-bold text-sm">
+                      مرحلة {currentStep + 1} من {totalSteps}
+                    </div>
+
+                    <button
+                      onClick={handleNext}
+                      disabled={currentStep === totalSteps - 1}
+                      className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-white transition-all duration-200 shadow-md ${
+                        currentStep === totalSteps - 1
+                        ? 'opacity-50 cursor-not-allowed bg-slate-300 shadow-none'
+                        : 'bg-emerald-600 hover:bg-emerald-700 hover:-translate-y-0.5 hover:shadow-lg'
+                      }`}
+                    >
+                      {currentStep === totalSteps - 2 ? 'عرض التقييم' : currentStep === totalSteps - 1 ? 'النهاية' : 'التالي'}
+                      <Icons.ChevronLeft className="w-5 h-5" />
+                    </button>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
